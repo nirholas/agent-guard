@@ -9,7 +9,7 @@
 [![CI: node --test](https://img.shields.io/badge/tests-17%20passing-brightgreen)](test/guard.test.js)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![dependencies: 0](https://img.shields.io/badge/dependencies-0-success)](package.json)
-[![node >=20](https://img.shields.io/badge/node-%3E%3D20-informational)](package.json)
+[![node >=22.20](https://img.shields.io/badge/node-%3E%3D22.20-informational)](package.json)
 
 Docs site: **https://nirholas.github.io/agent-guard/** · Agent index: [llms.txt](llms.txt) · Agent rules: [AGENTS.md](AGENTS.md)
 
@@ -40,7 +40,7 @@ npm install -g @nirholas/agent-guard
 git clone https://github.com/nirholas/agent-guard && cd agent-guard && npm link
 ```
 
-Requires Node 20 or newer.
+Requires Node 22.20 or newer, or 24.5 and newer (the `engines` range in `package.json`: the releases whose bundled OpenSSL negotiates post-quantum TLS). There are no other dependencies.
 
 ## Quick start (two minutes)
 
@@ -77,20 +77,20 @@ export ANTHROPIC_BASE_URL=http://127.0.0.1:8787/u/anthropic
 export ANTHROPIC_API_KEY=<client token>      # the bot only ever holds this
 ```
 
-The SDK sends the client token; the guard strips it and injects the real key. If the agent is compromised, the attacker gets a token that only works against `127.0.0.1` and that you can rotate in one command.
+The SDK sends the client token; the guard strips it and injects the real key. If the agent is compromised, the attacker gets a token that only works against `127.0.0.1` and that you can rotate with one command and a restart.
 
 ## What it does
 
 | Control | Behavior |
 |---|---|
 | Credential vault | Secrets encrypted at rest (AES-256-GCM, scrypt key). Injected on the way out. The agent never holds them. |
-| Client tokens | Every request needs one. Compared in constant time. Rotate by changing a vault entry. |
+| Client tokens | Every request needs one. Compared in constant time. Rotate by changing a vault entry and restarting the guard. |
 | Injection scanner | Responses are scanned for instruction-override, fake system tags, hidden Unicode, exfiltration requests and markdown image beacons. Block or flag. Streams (SSE) are scanned with an overlap window. |
 | Secret-leak blocker | Request bodies are scanned for known key shapes and for every value in your vault. A match is refused with a 403. |
 | Host allow list | `CONNECT` tunnels only to listed hosts, and only with a client token. Everything else is refused and logged. |
 | Rate limits | Per upstream, per minute. |
 | Kill switch | `agent-guard kill` creates a file the guard checks on every request. It works with the guard process wedged, and from `POST /_guard/kill`. |
-| Audit log | Append-only JSON lines. Each entry holds the hash of the one before it. `agent-guard audit verify` proves nothing was edited or removed. |
+| Audit log | Append-only JSON lines. Each entry holds the hash of the one before it. `agent-guard audit verify` detects any edited entry and any entry removed before the last one. |
 | Loopback only | The guard refuses to bind to a non-loopback address unless you opt in explicitly. |
 
 ## Commands
@@ -138,6 +138,40 @@ agent-guard is a tripwire and a choke point, not a force field. Read [the threat
 - [Integrations: SDKs, MCP servers, containers](docs/integrations.md)
 - [Threat model](docs/threat-model.md)
 - [Security policy](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+
+## FAQ
+
+### How do I stop an AI agent from leaking my API keys?
+
+Keep the real keys out of the agent. agent-guard stores them in an encrypted vault (AES-256-GCM, scrypt-derived key) and injects them on the way out, so the agent only holds a client token that works against `127.0.0.1`. It also scans every request body for key shapes (Anthropic, OpenAI, GitHub, AWS, Slack, private-key blocks, JWTs, Solana secret-key arrays) and for every vault value of 8 characters or more, and refuses a match with a 403 `secret_in_request`.
+
+### Which agents and SDKs work with it?
+
+Any client that lets you change an API base URL or send a token header. The guard forwards `/u/<upstream>/...` to the target you configured. [docs/integrations.md](docs/integrations.md) shows the Anthropic (`ANTHROPIC_BASE_URL`) and OpenAI-compatible (`OPENAI_BASE_URL`) settings, plain `curl` with `x-guard-token`, tools that honor `HTTPS_PROXY`, MCP servers and Docker networks.
+
+### Does it detect prompt injection?
+
+Partly. Responses are scanned with eight pattern rules (instruction override, role change, prompt reveal, exfiltration requests, fake system tags, tool hijack, hidden instruction, markdown image beacons) plus a hidden-Unicode check. With `scan.mode` set to `block` (the default) a hit returns 502 `injection_suspected`. With `flag` the response passes with an `x-guard-flags` header. Event streams are scanned with a 300-character overlap window. It will not catch a paraphrase the rules do not know, so treat it as a tripwire.
+
+### How does the kill switch work?
+
+While the file `AGENT_GUARD_KILL` exists (the `kill_file` setting), every request and tunnel is refused, with 503 `killed` for upstream requests. `agent-guard kill` creates it, `agent-guard resume` removes it, and `POST /_guard/kill` and `POST /_guard/resume` do the same over the admin API. The file is checked on every request, so it takes effect without restarting the guard.
+
+### Is the audit log tamper-proof?
+
+It is tamper-evident. Each line stores the SHA-256 of the previous line and its own hash, and `agent-guard audit verify` reports the first line where the chain breaks or an entry was modified. Deleting the newest entries leaves a shorter valid chain, so keep a copy of the latest hash somewhere the guard cannot write if you need to detect that. Bodies, headers and secrets are never written to the log.
+
+### How do I rotate the client token?
+
+Run `agent-guard vault set client_token "$(openssl rand -hex 24)"`, restart the guard, and give the bot the new value. The running guard holds the vault in memory, so it keeps accepting the old token until it restarts.
+
+### Can it inspect HTTPS traffic sent through `CONNECT`?
+
+No. `CONNECT` tunnels are allow-listed by host (`egress.allow_hosts`, `*.example.com` wildcards allowed), require a client token in `Proxy-Authorization`, and are audited by host and port, but the traffic inside is not decrypted.
+
+### Does it stop an agent that opens its own network connections?
+
+No. It controls what passes through it. To make it a real boundary, run the agent where its only route out is the guard, for example on a Docker `--internal` network ([integrations](docs/integrations.md#containers-and-vms)). The [threat model](docs/threat-model.md) lists what is and is not covered.
 
 ## Related
 

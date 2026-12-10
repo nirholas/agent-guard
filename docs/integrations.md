@@ -51,4 +51,4 @@ Run the guard on a second network with outbound access, bind it to the internal 
 agent-guard vault set client_token "$(openssl rand -hex 24)"
 ```
 
-Update the bot's environment. The old token stops working immediately.
+Restart the guard, which holds the vault in memory and keeps accepting the old token until then, and update the bot's environment. After the restart the old token is refused with 401.

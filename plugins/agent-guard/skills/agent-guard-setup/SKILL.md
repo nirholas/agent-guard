@@ -5,7 +5,7 @@ description: Install, configure and operate agent-guard, a zero-dependency local
 
 # agent-guard
 
-The agent talks to `127.0.0.1`. The guard holds the real keys, injects them on the way out, scans traffic, audits every call and has a kill switch. Node >= 20, no dependencies, MIT.
+The agent talks to `127.0.0.1`. The guard holds the real keys, injects them on the way out, scans traffic, audits every call and has a kill switch. Node 22.20+ or 24.5+, no dependencies, MIT.
 
 ## Install
 

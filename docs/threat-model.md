@@ -9,7 +9,7 @@
 | A compromised agent steals the provider key | The agent never holds it. It holds a rotatable client token valid only for the loopback guard |
 | The agent reaches hosts it should not | Reverse proxy reaches only named upstreams. `CONNECT` reaches only allow-listed hosts |
 | Runaway spending or request loops | Per-upstream rate limit, kill switch |
-| Disputed or edited history | Hash-chained audit log, `audit verify` |
+| Disputed or edited history | Hash-chained audit log, `audit verify` (detects edits and entries removed before the last one, not removal of the newest entries) |
 
 ## What it does not defend against
 

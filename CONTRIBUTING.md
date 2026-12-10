@@ -4,7 +4,7 @@ Thanks for helping. The project has no runtime dependencies and aims to keep it 
 
 ```bash
 git clone https://github.com/nirholas/agent-guard && cd agent-guard
-npm test          # Node 20+, uses the built-in test runner
+npm test          # Node 22.20+ or 24.5+, uses the built-in test runner
 ```
 
 ## Pull requests

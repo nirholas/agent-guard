@@ -4,7 +4,7 @@ Instructions for AI coding agents working in this repository or setting it up fo
 
 ## What this is
 
-`@nirholas/agent-guard`: a zero-dependency Node (>=20) loopback proxy that sits between an AI agent and its APIs. See `README.md`.
+`@nirholas/agent-guard`: a zero-dependency Node (^22.20.0 or >=24.5.0, see `engines`) loopback proxy that sits between an AI agent and its APIs. See `README.md`.
 
 ## Commands
 

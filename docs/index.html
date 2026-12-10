@@ -9,14 +9,17 @@
 <meta property="og:title" content="agent-guard: a local guard for always-on AI agents">
 <meta property="og:description" content="Credential vault, prompt-injection scanner, secret-leak blocker, hash-chained audit log and a kill switch. Zero dependencies.">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="agent-guard">
 <meta property="og:url" content="https://nirholas.github.io/agent-guard/">
 <meta property="og:image" content="https://nirholas.github.io/agent-guard/og.png">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="agent-guard: a local guard for always-on AI agents">
+<meta name="twitter:description" content="Credential vault, prompt-injection scanner, secret-leak blocker, hash-chained audit log and a kill switch. Zero dependencies.">
 <meta name="twitter:image" content="https://nirholas.github.io/agent-guard/og.png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="alternate" type="text/plain" href="llms.txt" title="llms.txt">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"agent-guard","description":"A local guard and egress proxy for always-on AI agents.","codeRepository":"https://github.com/nirholas/agent-guard","programmingLanguage":"JavaScript","runtimePlatform":"Node.js 20+","license":"https://opensource.org/licenses/MIT","author":{"@type":"Person","name":"nirholas","url":"https://github.com/nirholas"},"keywords":"ai agents, prompt injection, egress proxy, audit log, kill switch"}
+{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"agent-guard","description":"A local guard and egress proxy for always-on AI agents.","codeRepository":"https://github.com/nirholas/agent-guard","programmingLanguage":"JavaScript","runtimePlatform":"Node.js 22.20+ or 24.5+","license":"https://opensource.org/licenses/MIT","author":{"@type":"Person","name":"nirholas","url":"https://github.com/nirholas"},"keywords":"ai agents, prompt injection, egress proxy, audit log, kill switch"}
 </script>
 <style>
 :root{--bg:#0b0d10;--fg:#e8ecf1;--mute:#98a2b0;--card:#14181d;--line:#232a33;--acc:#5eead4;--acc2:#38bdf8}
@@ -40,7 +43,7 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:12px;paddi
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:24px 0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
 .card h3{margin:0 0 6px;font-size:1.05rem}.card p{margin:0;color:var(--mute);font-size:.95rem}
-h2{font-size:1.6rem;margin:56px 0 8px;letter-spacing:-.02em}
+h2{font-size:1.6rem;margin:56px 0 8px;letter-spacing:-.02em}h3{font-size:1.05rem;margin:20px 0 4px}
 .flow{font-family:ui-monospace,Menlo,monospace;font-size:13px;white-space:pre;overflow:auto}
 footer{border-top:1px solid var(--line);margin-top:64px;padding:28px 0;color:var(--mute);font-size:.9rem}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -70,7 +73,7 @@ footer{border-top:1px solid var(--line);margin-top:64px;padding:28px 0;color:var
 <div class="card"><h3>Injection scanner</h3><p>Responses and streams are checked for override phrases, fake system tags, hidden Unicode and exfiltration requests.</p></div>
 <div class="card"><h3>Secret-leak blocker</h3><p>Outbound bodies are scanned for key shapes and for every value in your vault. A match is refused.</p></div>
 <div class="card"><h3>Kill switch</h3><p>One file stops every request, even if the process is wedged. Also available over the admin API.</p></div>
-<div class="card"><h3>Tamper-evident audit</h3><p>Each log line carries the hash of the one before it. <code>audit verify</code> proves nothing was edited or removed.</p></div>
+<div class="card"><h3>Tamper-evident audit</h3><p>Each log line carries the hash of the one before it. <code>audit verify</code> detects edited entries and entries removed before the last one.</p></div>
 <div class="card"><h3>Allow-listed egress</h3><p>CONNECT tunnels reach only hosts you name, only with a token, and every attempt is logged.</p></div>
 </div></section>
 
@@ -84,6 +87,17 @@ agent-guard start
 export ANTHROPIC_BASE_URL=http://127.0.0.1:8787/u/anthropic
 export ANTHROPIC_API_KEY=&lt;client token from init&gt;</code></pre>
 <p>Full steps, the config reference and container setups are in the <a href="https://github.com/nirholas/agent-guard/blob/main/README.md">README</a>.</p></section>
+
+<section aria-labelledby="faq"><h2 id="faq">FAQ</h2>
+<h3>Which agents does it work with?</h3>
+<p>Any client that can change an API base URL or send a token header, including tools that read <code>ANTHROPIC_BASE_URL</code> or <code>OPENAI_BASE_URL</code>, and tools that honor <code>HTTPS_PROXY</code>.</p>
+<h3>Does it catch every prompt injection?</h3>
+<p>No. It applies eight pattern rules and a hidden-Unicode check to responses. Novel or paraphrased injections pass, so treat a block as a signal and silence as no guarantee.</p>
+<h3>How do I rotate the client token?</h3>
+<p>Run <code>agent-guard vault set client_token</code> with a new value and restart the guard. The running process keeps the vault in memory and accepts the old token until it restarts.</p>
+<h3>What Node version does it need?</h3>
+<p>Node 22.20 or newer, or 24.5 and newer. It has no other dependencies.</p>
+</section>
 
 <section aria-labelledby="limits"><h2 id="limits">Honest about limits</h2>
 <p>Pattern scanning catches common attacks, not every attack. An agent that can open its own sockets can skip a proxy unless the network forces it through. Read the <a href="https://github.com/nirholas/agent-guard/blob/main/docs/threat-model.md">threat model</a> before you rely on it.</p></section>
