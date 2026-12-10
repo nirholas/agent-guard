@@ -7,7 +7,7 @@
   "bin": { "agent-guard": "bin/agent-guard.js" },
   "exports": { ".": "./src/index.js" },
   "files": ["src", "bin", "docs", "llms.txt", "AGENTS.md", "SECURITY.md"],
-  "engines": { "node": ">=20" },
+  "engines": { "node": "^22.20.0 || >=24.5.0" },
   "scripts": {
     "test": "node --test \"test/*.test.js\"",
     "start": "node bin/agent-guard.js start"
